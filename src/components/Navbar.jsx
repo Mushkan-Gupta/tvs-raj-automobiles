@@ -92,15 +92,23 @@ export default function Navbar() {
               </button>
             )}
 
-            {/* Person icon (customers & signed-out users) */}
-            {!isStaff && (
+            {/* Customer login / account (hidden for staff) */}
+            {!user && (
               <Link
-                to={accountLink}
-                className="flex items-center justify-center min-w-[40px] min-h-[40px] p-2 rounded-lg text-gray-300 hover:text-white hover:bg-[#151c2c] border border-[#1f293d] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]"
-                aria-label={accountTitle}
-                title={accountTitle}
+                to="/login"
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19]"
               >
-                <User className="w-5 h-5" />
+                <User className="w-4 h-4 shrink-0" />
+                <span>Login</span>
+              </Link>
+            )}
+            {isCustomer && (
+              <Link
+                to="/account"
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-[#1f293d] hover:border-[#0066CC]/60 text-gray-200 hover:text-white hover:bg-[#151c2c] text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff]"
+              >
+                <User className="w-4 h-4 text-gray-300 shrink-0" />
+                <span>My account</span>
               </Link>
             )}
 
@@ -108,10 +116,10 @@ export default function Navbar() {
             {!isCustomer && (
               <Link
                 to="/admin-login"
-                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-[#151c2c] border border-[#1f293d]/70 hover:border-[#0066CC]/40 transition-all"
+                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-[#151c2c] border border-[#1f293d]/70 hover:border-[#0066CC]/40 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff]"
                 title="Staff & Admin Portal"
               >
-                <Lock className="w-3.5 h-3.5 text-gray-400" />
+                <Lock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                 <span>Staff Login</span>
               </Link>
             )}
@@ -149,7 +157,7 @@ export default function Navbar() {
 
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2.5 rounded-lg bg-[#151c2c] text-gray-300 hover:text-white focus:outline-none border border-[#1f293d] min-w-[44px] min-h-[44px] flex items-center justify-center"
+              className="p-2.5 rounded-lg bg-[#151c2c] text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff] border border-[#1f293d] min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
               aria-label="Toggle navigation menu"
             >
               {isOpen ? <X className="w-6 h-6 text-[#0066CC]" /> : <Menu className="w-6 h-6" />}
@@ -211,15 +219,25 @@ export default function Navbar() {
               </button>
             )}
 
-            {/* Same entry in the mobile menu */}
-            {!isStaff && (
+            {/* Customer login / account in the mobile menu */}
+            {!user && (
               <Link
-                to={accountLink}
+                to="/login"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-center space-x-2 px-4 py-3 rounded-lg bg-[#151c2c] text-white text-sm font-medium min-h-[44px] hover:bg-[#1f293d] transition-colors"
+                className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-semibold min-h-[44px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19]"
               >
-                <User className="w-4 h-4 text-[#0066CC]" />
-                <span>{accountTitle}</span>
+                <User className="w-4 h-4 shrink-0" />
+                <span>Login / Create account</span>
+              </Link>
+            )}
+            {isCustomer && (
+              <Link
+                to="/account"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-[#151c2c] hover:bg-[#1f293d] border border-[#1f293d] text-white text-sm font-medium min-h-[44px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff]"
+              >
+                <User className="w-4 h-4 text-gray-300 shrink-0" />
+                <span>My account</span>
               </Link>
             )}
 
@@ -227,7 +245,7 @@ export default function Navbar() {
               <Link
                 to="/admin-login"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-center space-x-1.5 py-2.5 text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-[#151c2c] rounded-lg border border-[#1f293d] transition-colors min-h-[44px]"
+                className="flex items-center justify-center space-x-1.5 py-2.5 text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-[#151c2c] rounded-lg border border-[#1f293d] transition-colors min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff]"
               >
                 <Lock className="w-3.5 h-3.5 text-gray-400" />
                 <span>Staff Login</span>
