@@ -63,3 +63,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/update-order-status/deno.json"
 entrypoint = "./functions/update-order-status/index.ts"
+
+[functions.cancel-my-order]
+enabled = true
+verify_jwt = false
+import_map = "./functions/cancel-my-order/deno.json"
+entrypoint = "./functions/cancel-my-order/index.ts"
