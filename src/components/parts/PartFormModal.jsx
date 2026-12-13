@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { staffSupabase as supabase } from '../../lib/supabaseClient';
 import { useDraft } from '../../lib/useDraft';
 import {
   X,

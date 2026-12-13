@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
-import { supabase } from '../lib/supabaseClient';
-import { useAuth } from '../lib/AuthContext';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import AdminNav from '../components/AdminNav';
 import { CheckCircle2, Clock, RefreshCw, AlertCircle, Check, User, Bike, Search, Banknote, Wallet } from 'lucide-react';
 
@@ -28,7 +28,7 @@ function Toast({ toast }) {
 }
 
 export default function PendingPayments() {
-  const { user } = useAuth();
+  const { user } = useStaffAuth();
 
   const [payments, setPayments] = useState(() => {
     try {

@@ -3,10 +3,17 @@ import { Link } from 'react-router-dom';
 import { Bike, MapPin, Phone, Clock, Lock } from 'lucide-react';
 import { showroomInfo } from '../data/bikes';
 import { useAuth } from '../lib/AuthContext';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 
 export default function Footer() {
-  const { user, role } = useAuth();
-  const isCustomer = !!user && role === null;
+  const { user } = useAuth();
+  const { user: staffUser, role: staffRole } = useStaffAuth();
+  const isCustomer = !!user;
+  const hasStaffSession = !!staffUser && (staffRole === 'admin' || staffRole === 'employee');
+  const staffLinkTo = hasStaffSession
+    ? (staffRole === 'admin' ? '/admin/overview' : '/employee/dashboard')
+    : '/admin-login';
+  const staffLinkLabel = hasStaffSession ? 'Staff portal' : 'Staff Login';
   const year = new Date().toLocaleDateString('en-US', { year: 'numeric', timeZone: 'Asia/Kathmandu' });
 
   return (
@@ -77,11 +84,11 @@ export default function Footer() {
           <p>© {year} TVS Raj Automobiles — Lahan, Siraha. All rights reserved.</p>
           {!isCustomer && (
             <Link
-              to="/admin-login"
+              to={staffLinkTo}
               className="inline-flex items-center gap-1.5 hover:text-[#0066CC] transition-colors duration-150 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC] rounded min-h-[44px] sm:min-h-0 px-1"
             >
               <Lock className="w-3 h-3" />
-              <span>Staff Login</span>
+              <span>{staffLinkLabel}</span>
             </Link>
           )}
         </div>

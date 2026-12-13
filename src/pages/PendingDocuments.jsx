@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
-import { supabase } from '../lib/supabaseClient';
-import { useAuth } from '../lib/AuthContext';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import AdminNav from '../components/AdminNav';
 import { FileText, CheckCircle2, Clock, RefreshCw, AlertCircle, Check, User, Bike, ShieldCheck, Search, Save, Sparkles } from 'lucide-react';
 
@@ -72,7 +72,7 @@ function isDocRelevantForBuyer(docName, buyerType) {
 }
 
 export default function PendingDocuments() {
-  const { user } = useAuth();
+  const { user } = useStaffAuth();
 
   const [documents, setDocuments] = useState(() => {
     try {

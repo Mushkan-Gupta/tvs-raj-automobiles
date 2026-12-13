@@ -4,8 +4,8 @@ import {
   LayoutDashboard, Clock, Package, Wrench, FileText, CreditCard, Receipt,
   MessageSquare, Users, LogOut, Menu, X, Bike, Globe, ChevronUp, ShoppingBag,
 } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
-import { useAuth } from '../lib/AuthContext';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import { StaffBadgeContext } from '../lib/StaffBadgeContext';
 
 /**
@@ -214,7 +214,7 @@ function SidebarContent({ sections, badges, onNavigate, user, role, onLogout }) 
 }
 
 export default function StaffLayout() {
-  const { user, role } = useAuth();
+  const { user, role } = useStaffAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);

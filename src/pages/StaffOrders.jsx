@@ -22,7 +22,7 @@ import {
   AlertTriangle,
   Info,
 } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
 import { formatNPR } from '../lib/formatters';
 import { OrderStatusBadge } from './Orders';
 import { useStaffBadges } from '../lib/StaffBadgeContext';

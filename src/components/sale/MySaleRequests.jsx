@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { staffSupabase as supabase } from '../../lib/supabaseClient';
 import { Clock, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 
 export default function MySaleRequests({ currentUserId, refreshTrigger }) {

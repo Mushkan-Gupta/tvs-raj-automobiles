@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { staffSupabase as supabase } from '../../lib/supabaseClient';
 import { Plus, Trash2, ShoppingBag } from 'lucide-react';
 
 export default function SaleExtras({ extras, setExtras, disabled }) {

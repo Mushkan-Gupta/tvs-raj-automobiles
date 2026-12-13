@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import { AlertCircle, Lock, Mail, ArrowRight } from 'lucide-react';
 
 export default function AdminLogin() {
@@ -8,25 +9,36 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  
+
   const navigate = useNavigate();
+  const { user: staffUser, role: staffRole, loading: authLoading } = useStaffAuth();
+
+  // If a staff session already exists, redirect straight to the portal
+  useEffect(() => {
+    if (authLoading || !staffUser) return;
+    if (staffRole === 'admin') {
+      navigate('/admin/dashboard', { replace: true });
+    } else if (staffRole === 'employee') {
+      navigate('/employee/dashboard', { replace: true });
+    }
+  }, [staffUser, staffRole, authLoading, navigate]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    
+
     try {
-      // 1. Authenticate with Supabase
+      // 1. Authenticate with staff Supabase client
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password
       });
-      
+
       if (authError) {
         throw new Error('Invalid email or password');
       }
-      
+
       if (!authData.user) {
         throw new Error('User not found');
       }
@@ -36,24 +48,26 @@ export default function AdminLogin() {
         .from('user_roles')
         .select('role')
         .eq('id', authData.user.id)
-        .single();
-        
+        .maybeSingle();
+
       if (roleError) {
-        console.error("Role lookup error:", roleError);
+        console.error('Role lookup error:', roleError);
+        await supabase.auth.signOut({ scope: 'local' });
         throw new Error('Could not determine user role');
       }
-      
+
       const role = roleData?.role;
-      
+
       // 3. Redirect based on role
       if (role === 'admin') {
-        navigate('/admin/dashboard');
+        navigate('/admin/dashboard', { replace: true });
       } else if (role === 'employee') {
-        navigate('/employee/dashboard');
+        navigate('/employee/dashboard', { replace: true });
       } else {
-        throw new Error('Unauthorized role');
+        await supabase.auth.signOut({ scope: 'local' });
+        throw new Error('This account is not a staff account');
       }
-      
+
     } catch (err) {
       setError(err.message || 'An error occurred during login');
     } finally {

@@ -2,17 +2,23 @@ import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X, Bike, Phone, MessageSquare, Lock, User, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import { useCart } from '../lib/CartContext';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, role } = useAuth();
+  const { user } = useAuth();
+  const { user: staffUser, role: staffRole } = useStaffAuth();
   const { count, openDrawer } = useCart();
 
-  const isStaff = !!user && (role === 'admin' || role === 'employee');
-  const isCustomer = !!user && role === null;
-  const accountLink = user ? '/account' : '/login';
-  const accountTitle = user ? 'My Account' : 'Sign in';
+  const isCustomer = !!user;
+  const hasStaffSession = !!staffUser && (staffRole === 'admin' || staffRole === 'employee');
+  const staffLinkTo = hasStaffSession
+    ? (staffRole === 'admin' ? '/admin/overview' : '/employee/dashboard')
+    : '/admin-login';
+  const staffLinkLabel = hasStaffSession ? 'Staff portal' : 'Staff Login';
+  const accountLink = isCustomer ? '/account' : '/login';
+  const accountTitle = isCustomer ? 'My Account' : 'Sign in';
 
   const navItems = [
     { name: 'Home', path: '/' },
@@ -74,26 +80,24 @@ export default function Navbar() {
               <span>WhatsApp</span>
             </a>
 
-            {/* Cart Button (hidden for staff) */}
-            {!isStaff && (
-              <button
-                type="button"
-                onClick={openDrawer}
-                className="relative flex items-center justify-center min-w-[40px] min-h-[40px] p-2 rounded-lg text-gray-300 hover:text-white hover:bg-[#151c2c] border border-[#1f293d] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]"
-                aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
-                title={`Cart, ${count} item${count === 1 ? '' : 's'}`}
-              >
-                <ShoppingCart className="w-5 h-5" />
-                {count > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-[#0066CC] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[18px] h-[18px] flex items-center justify-center border border-[#0b0f19] select-none">
-                    {count > 99 ? '99+' : count}
-                  </span>
-                )}
-              </button>
-            )}
+            {/* Cart Button */}
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="relative flex items-center justify-center min-w-[40px] min-h-[40px] p-2 rounded-lg text-gray-300 hover:text-white hover:bg-[#151c2c] border border-[#1f293d] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066CC]"
+              aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+              title={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+            >
+              <ShoppingCart className="w-5 h-5" />
+              {count > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 bg-[#0066CC] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[18px] h-[18px] flex items-center justify-center border border-[#0b0f19] select-none">
+                  {count > 99 ? '99+' : count}
+                </span>
+              )}
+            </button>
 
-            {/* Customer login / account (hidden for staff) */}
-            {!user && (
+            {/* Customer login / account */}
+            {!isCustomer && (
               <Link
                 to="/login"
                 className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#0066CC] hover:bg-[#0052A3] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0f19]"
@@ -112,48 +116,44 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* Staff portal / login (never shown to a customer) */}
+            {/* Staff portal / login (never shown to a signed-in customer) */}
             {!isCustomer && (
               <Link
-                to="/admin-login"
+                to={staffLinkTo}
                 className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-[#151c2c] border border-[#1f293d]/70 hover:border-[#0066CC]/40 transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff]"
                 title="Staff & Admin Portal"
               >
                 <Lock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                <span>Staff Login</span>
+                <span>{staffLinkLabel}</span>
               </Link>
             )}
           </div>
 
           {/* Mobile Right Actions: cart + person icon + menu toggle */}
           <div className="flex items-center space-x-2 md:hidden">
-            {!isStaff && (
-              <button
-                type="button"
-                onClick={openDrawer}
-                className="relative p-2.5 rounded-lg bg-[#151c2c] text-gray-300 hover:text-white focus:outline-none border border-[#1f293d] min-w-[44px] min-h-[44px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#0066CC]"
-                aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
-                title={`Cart, ${count} item${count === 1 ? '' : 's'}`}
-              >
-                <ShoppingCart className="w-5 h-5" />
-                {count > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-[#0066CC] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[18px] h-[18px] flex items-center justify-center border border-[#0b0f19] select-none">
-                    {count > 99 ? '99+' : count}
-                  </span>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="relative p-2.5 rounded-lg bg-[#151c2c] text-gray-300 hover:text-white focus:outline-none border border-[#1f293d] min-w-[44px] min-h-[44px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#0066CC]"
+              aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+              title={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+            >
+              <ShoppingCart className="w-5 h-5" />
+              {count > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 bg-[#0066CC] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[18px] h-[18px] flex items-center justify-center border border-[#0b0f19] select-none">
+                  {count > 99 ? '99+' : count}
+                </span>
+              )}
+            </button>
 
-            {!isStaff && (
-              <Link
-                to={accountLink}
-                className="p-2.5 rounded-lg bg-[#151c2c] text-gray-300 hover:text-white focus:outline-none border border-[#1f293d] min-w-[44px] min-h-[44px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#0066CC]"
-                aria-label={accountTitle}
-                title={accountTitle}
-              >
-                <User className="w-5 h-5" />
-              </Link>
-            )}
+            <Link
+              to={accountLink}
+              className="p-2.5 rounded-lg bg-[#151c2c] text-gray-300 hover:text-white focus:outline-none border border-[#1f293d] min-w-[44px] min-h-[44px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#0066CC]"
+              aria-label={accountTitle}
+              title={accountTitle}
+            >
+              <User className="w-5 h-5" />
+            </Link>
 
             <button
               onClick={() => setIsOpen(!isOpen)}
@@ -204,23 +204,21 @@ export default function Navbar() {
             </a>
 
             {/* Cart entry in the mobile menu */}
-            {!isStaff && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsOpen(false);
-                  openDrawer();
-                }}
-                className="flex items-center justify-center space-x-2 px-4 py-3 rounded-lg bg-[#151c2c] text-white text-sm font-medium min-h-[44px] hover:bg-[#1f293d] transition-colors"
-                aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
-              >
-                <ShoppingCart className="w-4 h-4 text-[#0066CC]" />
-                <span>Cart ({count > 99 ? '99+' : count})</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                openDrawer();
+              }}
+              className="flex items-center justify-center space-x-2 px-4 py-3 rounded-lg bg-[#151c2c] text-white text-sm font-medium min-h-[44px] hover:bg-[#1f293d] transition-colors"
+              aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+            >
+              <ShoppingCart className="w-4 h-4 text-[#0066CC]" />
+              <span>Cart ({count > 99 ? '99+' : count})</span>
+            </button>
 
             {/* Customer login / account in the mobile menu */}
-            {!user && (
+            {!isCustomer && (
               <Link
                 to="/login"
                 onClick={() => setIsOpen(false)}
@@ -243,12 +241,12 @@ export default function Navbar() {
 
             {!isCustomer && (
               <Link
-                to="/admin-login"
+                to={staffLinkTo}
                 onClick={() => setIsOpen(false)}
                 className="flex items-center justify-center space-x-1.5 py-2.5 text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-[#151c2c] rounded-lg border border-[#1f293d] transition-colors min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4da3ff]"
               >
                 <Lock className="w-3.5 h-3.5 text-gray-400" />
-                <span>Staff Login</span>
+                <span>{staffLinkLabel}</span>
               </Link>
             )}
           </div>

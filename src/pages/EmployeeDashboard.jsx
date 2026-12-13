@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { supabase } from '../lib/supabaseClient';
-import { useAuth } from '../lib/AuthContext';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import {
   TrendingUp, ShoppingCart, AlertCircle, Check, ChevronDown, Package, Clock, User, Phone, RefreshCw, Banknote, Building2, CreditCard, Send
 } from 'lucide-react';
@@ -168,7 +168,7 @@ function InquiriesSection({ inquiries, loading, updateStatus }) {
 
 // ─── Main Component ────────────────────────────────────────────────────────
 export default function EmployeeDashboard({ view = 'stock' }) {
-  const { user } = useAuth();
+  const { user } = useStaffAuth();
 
   // ── Bikes list ──
   const [bikes, setBikes] = useState([]);

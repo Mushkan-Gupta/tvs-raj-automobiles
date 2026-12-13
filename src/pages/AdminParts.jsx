@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
 
 import { Plus, Pencil, Trash2, Search, Filter, Check, AlertCircle, Package, Eye, EyeOff, Image as ImageIcon, FileSpreadsheet, RefreshCw, AlertTriangle } from 'lucide-react';
 import AdminNav from '../components/AdminNav';

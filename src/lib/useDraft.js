@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { useAuth } from './AuthContext';
+import { useStaffAuth } from './StaffAuthContext';
 
 /**
  * Persists and restores form draft state in sessionStorage keyed by user ID.
@@ -11,7 +11,7 @@ import { useAuth } from './AuthContext';
  * @returns {{ clearDraft: () => void }}
  */
 export function useDraft(formKey, currentState, restoreState, enabled = true) {
-  const { user } = useAuth();
+  const { user } = useStaffAuth();
   const userId = user?.id || 'anonymous';
   const storageKey = `draft_${userId}_${formKey}`;
   const isRestoredRef = useRef(false);

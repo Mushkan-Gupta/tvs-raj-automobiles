@@ -1,10 +1,10 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../lib/AuthContext';
+import { useStaffAuth } from '../lib/StaffAuthContext';
 import { Loader } from 'lucide-react';
 
 export default function ProtectedRoute({ allowedRoles }) {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading } = useStaffAuth();
 
   // Show loading state while checking auth
   if (loading) {

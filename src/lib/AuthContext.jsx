@@ -1,131 +1,105 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabaseClient';
 
 const AuthContext = createContext();
 
-// In-memory cache for user roles keyed by user ID
-const memoryRoleCache = new Map();
-
-function getCachedRole(userId) {
-  if (!userId) return null;
-  if (memoryRoleCache.has(userId)) return memoryRoleCache.get(userId);
-  try {
-    const stored = sessionStorage.getItem(`auth_role_${userId}`);
-    if (stored) {
-      memoryRoleCache.set(userId, stored);
-      return stored;
-    }
-  } catch {
-    // ignore sessionStorage errors
-  }
-  return null;
-}
-
-function setCachedRole(userId, role) {
-  if (!userId) return;
-  if (role) {
-    memoryRoleCache.set(userId, role);
-    try {
-      sessionStorage.setItem(`auth_role_${userId}`, role);
-    } catch {
-      // ignore sessionStorage errors
-    }
-  } else {
-    memoryRoleCache.delete(userId);
-    try {
-      sessionStorage.removeItem(`auth_role_${userId}`);
-    } catch {
-      // ignore
-    }
-  }
-}
+const STAFF_ACCOUNT_ERROR = 'Staff accounts cannot use customer login. Please use Staff Login.';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Track the current user ID to detect actual account changes
+  // Track the current verified customer user ID and avoid wiping the staff rejection message on local signOut.
   const currentUserIdRef = useRef(null);
+  const staffRejectedRef = useRef(false);
+
+  const clearError = useCallback(() => {
+    staffRejectedRef.current = false;
+    setError(null);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
-    async function fetchRoleForUser(sessionUser, shouldBlockWithLoading = false) {
+    async function verifyCustomerUser(sessionUser) {
       if (!sessionUser) {
         currentUserIdRef.current = null;
         if (mounted) {
           setUser(null);
-          setRole(null);
           setLoading(false);
         }
         return;
       }
 
-      currentUserIdRef.current = sessionUser.id;
-      const cached = getCachedRole(sessionUser.id);
-
-      // If we have a cached role, adopt it immediately so rendering is unblocked
-      if (cached && mounted) {
-        setUser(sessionUser);
-        setRole(cached);
-        setLoading(false);
-      } else if (shouldBlockWithLoading && mounted) {
-        setUser(sessionUser);
+      if (mounted) {
         setLoading(true);
       }
 
       try {
-        const { data, error } = await supabase
+        const { data, error: roleError } = await supabase
           .from('user_roles')
           .select('role')
           .eq('id', sessionUser.id)
           .maybeSingle();
 
-        if (error) throw error;
+        if (roleError) throw roleError;
 
-        const fetchedRole = data?.role || null;
-        setCachedRole(sessionUser.id, fetchedRole);
-
-        if (mounted) {
-          setUser(sessionUser);
-          setRole(fetchedRole);
-          setLoading(false);
-        }
-      } catch (error) {
-        console.error('[AuthContext] Error fetching user role:', error);
-        // A rejected token (401) means the saved login is broken: clear it locally
-        // so the visitor is treated as signed out instead of failing every request.
-        if (error?.status === 401 || error?.code === 'PGRST301' || /jwt/i.test(String(error?.message || ''))) {
+        // Staff accounts must use the separate staff portal login, not customer auth.
+        if (data) {
+          staffRejectedRef.current = true;
+          currentUserIdRef.current = null;
+          if (mounted) {
+            setUser(null);
+            setError(STAFF_ACCOUNT_ERROR);
+            setLoading(false);
+          }
           try {
             await supabase.auth.signOut({ scope: 'local' });
           } catch {
             // ignore
           }
-          setCachedRole(sessionUser.id, null);
+          return;
+        }
+
+        staffRejectedRef.current = false;
+        currentUserIdRef.current = sessionUser.id;
+        if (mounted) {
+          setUser(sessionUser);
+          setError(null);
+          setLoading(false);
+        }
+      } catch (err) {
+        console.error('[AuthContext] Error verifying customer session:', err);
+        // A rejected token (401) means the saved login is broken: clear it locally
+        // so the visitor is treated as signed out instead of failing every request.
+        if (err?.status === 401 || err?.code === 'PGRST301' || /jwt/i.test(String(err?.message || ''))) {
+          currentUserIdRef.current = null;
+          try {
+            await supabase.auth.signOut({ scope: 'local' });
+          } catch {
+            // ignore
+          }
           if (mounted) {
             setUser(null);
-            setRole(null);
             setLoading(false);
           }
           return;
         }
+        currentUserIdRef.current = sessionUser.id;
         if (mounted) {
           setUser(sessionUser);
-          // If we had a cached role, keep it; otherwise set null
-          if (!cached) setRole(null);
           setLoading(false);
         }
       }
     }
 
-    // 1. Initial session check on mount (only time loading=true blocks rendering)
+    // 1. Initial session check on mount
     supabase.auth.getSession()
       .then(({ data }) => {
         const sessionUser = data?.session?.user;
         if (sessionUser) {
-          const cached = getCachedRole(sessionUser.id);
-          fetchRoleForUser(sessionUser, !cached);
+          verifyCustomerUser(sessionUser);
         } else {
           if (mounted) setLoading(false);
         }
@@ -135,14 +109,17 @@ export function AuthProvider({ children }) {
         if (mounted) setLoading(false);
       });
 
-    // 2. Listen for auth changes
+    // 2. Listen for customer auth changes
     const { data: authListener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         const sessionUser = session?.user;
 
-        // Ignore events that don't change the authenticated identity
-        if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
-          if (sessionUser && mounted) {
+        if (event === 'INITIAL_SESSION') {
+          return;
+        }
+
+        if (event === 'TOKEN_REFRESHED') {
+          if (sessionUser && sessionUser.id === currentUserIdRef.current && mounted) {
             setUser(sessionUser);
           }
           return;
@@ -152,21 +129,21 @@ export function AuthProvider({ children }) {
           currentUserIdRef.current = null;
           if (mounted) {
             setUser(null);
-            setRole(null);
+            if (staffRejectedRef.current) {
+              staffRejectedRef.current = false;
+            } else {
+              setError(null);
+            }
             setLoading(false);
           }
           return;
         }
 
-        // Only re-fetch role if user id actually changed
+        // Only verify if user id actually changed
         if (sessionUser.id !== currentUserIdRef.current) {
-          const cached = getCachedRole(sessionUser.id);
-          fetchRoleForUser(sessionUser, !cached);
-        } else {
-          // Same user, keep existing role and update user object in background
-          if (mounted) {
-            setUser(sessionUser);
-          }
+          verifyCustomerUser(sessionUser);
+        } else if (mounted) {
+          setUser(sessionUser);
         }
       }
     );
@@ -180,7 +157,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, role, loading }}>
+    <AuthContext.Provider value={{ user, loading, error, clearError }}>
       {children}
     </AuthContext.Provider>
   );

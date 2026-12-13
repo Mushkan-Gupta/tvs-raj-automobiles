@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
 import AdminNav from '../components/AdminNav';
 import { TrendingUp, CreditCard, FileText, AlertCircle, Check, RefreshCw, Bike, Building2, User, ExternalLink, ChevronRight, AlertTriangle, ArrowUpRight, Layers, Banknote } from 'lucide-react';
 import {

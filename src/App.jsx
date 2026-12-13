@@ -31,6 +31,7 @@ import SalesHistory from './pages/SalesHistory';
 import StaffOrders from './pages/StaffOrders';
 import StaffLayout from './components/StaffLayout';
 import { AuthProvider } from './lib/AuthContext';
+import { StaffAuthProvider } from './lib/StaffAuthContext';
 import { CartProvider } from './lib/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import { MessageSquare } from 'lucide-react';
@@ -107,10 +108,12 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <AppShell />
-      </CartProvider>
-    </AuthProvider>
+    <StaffAuthProvider>
+      <AuthProvider>
+        <CartProvider>
+          <AppShell />
+        </CartProvider>
+      </AuthProvider>
+    </StaffAuthProvider>
   );
 }

@@ -52,7 +52,7 @@ const GOOGLE_ENABLED = import.meta.env.VITE_ENABLE_GOOGLE_LOGIN === 'true';
 // ─── Component ─────────────────────────────────────────────────────────
 
 export default function Login() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, error: authError, clearError: clearAuthError } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -105,17 +105,19 @@ export default function Login() {
     setTab(newTab);
     setView('password');
     setError(null);
+    clearAuthError?.();
     setOtpCode('');
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
-  }, []);
+  }, [clearAuthError]);
 
   // ── Switch view (keep email) ──
   const switchView = useCallback(
     (v) => {
       setView(v);
       setError(null);
+      clearAuthError?.();
       setOtpCode('');
       if (v === 'password') {
         setPassword('');
@@ -123,7 +125,7 @@ export default function Login() {
         setShowPassword(false);
       }
     },
-    [],
+    [clearAuthError],
   );
 
   // ── Handlers ──
@@ -131,6 +133,7 @@ export default function Login() {
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    clearAuthError?.();
     const trimmedEmail = email.trim();
 
     if (tab === 'signup') {
@@ -171,6 +174,7 @@ export default function Login() {
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setError(null);
+    clearAuthError?.();
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setError('Please enter your email address.');
@@ -195,6 +199,7 @@ export default function Login() {
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     setError(null);
+    clearAuthError?.();
     const code = otpCode.trim();
     if (code.length !== 6) {
       setError('Please enter the 6-digit code from your email.');
@@ -219,6 +224,7 @@ export default function Login() {
   const handleResendOtp = async () => {
     if (resendTimer > 0) return;
     setError(null);
+    clearAuthError?.();
     setLoading(true);
     try {
       const { error: err } = await supabase.auth.signInWithOtp({
@@ -237,6 +243,7 @@ export default function Login() {
   const handleForgotPassword = async (e) => {
     e.preventDefault();
     setError(null);
+    clearAuthError?.();
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setError('Please enter your email address.');
@@ -259,6 +266,7 @@ export default function Login() {
 
   const handleGoogleLogin = async () => {
     setError(null);
+    clearAuthError?.();
     const dest = getRedirectPath(searchParams);
     try {
       const { error: err } = await supabase.auth.signInWithOAuth({
@@ -317,10 +325,10 @@ export default function Login() {
         {/* ─── Body ─── */}
         <div className="p-6 space-y-5">
           {/* Error banner */}
-          {error && (
+          {(error || authError) && (
             <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 flex items-start gap-2.5 text-red-400">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span className="text-sm">{error}</span>
+              <span className="text-sm">{error || authError}</span>
             </div>
           )}
 

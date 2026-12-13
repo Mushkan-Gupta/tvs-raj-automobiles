@@ -7,17 +7,17 @@ import { supabase } from './supabaseClient';
  *
  * Returns:
  *  - user:            the Supabase auth user (or null)
- *  - isCustomer:      true when signed in and NOT staff (role === null)
+ *  - isCustomer:      true when signed in on the customer client
  *  - profile:         the public.profiles row (or null)
  *  - profileComplete: true when full_name, phone, city, and area are filled
  *  - loading:         true while auth or profile data is still loading
  */
 export function useCustomer() {
-  const { user, role, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
 
-  const isCustomer = !!user && role === null;
+  const isCustomer = !!user;
 
   useEffect(() => {
     if (!user) {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
-import { supabase } from '../lib/supabaseClient';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
 import AdminNav from '../components/AdminNav';
 import { Users, UserPlus, RefreshCw, AlertCircle, Check, Search, Eye, EyeOff, Copy, CheckCheck, Trash2, UserX, UserCheck, X, Sparkles, ShieldCheck, Mail, Lock, User, Calendar } from 'lucide-react';
 

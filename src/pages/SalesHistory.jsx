@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Receipt, Search, RefreshCw, Loader } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { staffSupabase as supabase } from '../lib/supabaseClient';
 import { formatNPR } from '../lib/formatters';
 
 function formatDate(value) {
