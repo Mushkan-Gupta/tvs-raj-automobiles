@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../lib/AuthContext';
@@ -22,6 +22,15 @@ function isValidPhone(v) {
   return /^\+?\d+$/.test(v) && v.length >= 8 && v.length <= 15;
 }
 
+function isProfileComplete(p) {
+  return !!(
+    p?.full_name?.trim() &&
+    p?.phone?.trim() &&
+    p?.city?.trim() &&
+    p?.area?.trim()
+  );
+}
+
 // ─── Component ─────────────────────────────────────────────────────────
 
 export default function Account() {
@@ -38,6 +47,7 @@ export default function Account() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null); // { type: 'success' | 'error', text }
+  const wasIncompleteRef = useRef(true);
 
   // Password recovery handling
   const [showPasswordReset, setShowPasswordReset] = useState(false);
@@ -84,8 +94,10 @@ export default function Account() {
         setArea(data.area || '');
         setLandmark(data.landmark || '');
       }
+      wasIncompleteRef.current = !isProfileComplete(data);
     } catch {
       // profile may not exist yet
+      wasIncompleteRef.current = true;
     } finally {
       setProfileLoading(false);
     }
@@ -109,9 +121,11 @@ export default function Account() {
       return;
     }
 
+    const wasIncomplete = wasIncompleteRef.current;
+
     setSaving(true);
     try {
-      const { error } = await supabase.from('profiles').upsert({
+      const payload = {
         id: user.id,
         full_name: fullName.trim(),
         phone: trimmedPhone,
@@ -119,8 +133,14 @@ export default function Account() {
         area: area.trim(),
         landmark: landmark.trim(),
         updated_at: new Date().toISOString(),
-      });
+      };
+      const { error } = await supabase.from('profiles').upsert(payload);
       if (error) throw error;
+      wasIncompleteRef.current = !isProfileComplete(payload);
+      if (wasIncomplete) {
+        navigate('/', { replace: true });
+        return;
+      }
       setSaveMsg({ type: 'success', text: 'Profile saved.' });
     } catch (err) {
       setSaveMsg({

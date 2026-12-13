@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
+import { useCustomer } from '../lib/useCustomer';
 import { showroomInfo, sampleBikes } from '../data/bikes';
 import { Phone, MessageSquare, MapPin, Mail, Clock, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function Contact() {
   const location = useLocation();
-  
+  const { user, isCustomer, profile, loading: customerLoading } = useCustomer();
+  const prefilledUserIdRef = useRef(null);
+
   const [form, setForm] = useState({
     name: '',
     phone: '',
@@ -22,6 +25,29 @@ export default function Contact() {
       setForm(prev => ({ ...prev, interested_model: location.state.model }));
     }
   }, [location]);
+
+  // Prefill name and phone once per signed-in customer without overwriting typed or cleared values
+  useEffect(() => {
+    if (!user) {
+      prefilledUserIdRef.current = null;
+      return;
+    }
+    if (customerLoading || !isCustomer || !profile) return;
+    if (prefilledUserIdRef.current === user.id) return;
+
+    prefilledUserIdRef.current = user.id;
+    const prefillName = (profile.full_name || '').trim();
+    const digits = (profile.phone || '').replace(/\D/g, '');
+    const prefillPhone = digits.length > 10 ? digits.slice(-10) : digits;
+
+    if (!prefillName && !prefillPhone) return;
+
+    setForm((prev) => ({
+      ...prev,
+      name: prev.name || prefillName,
+      phone: prev.phone || prefillPhone,
+    }));
+  }, [user, isCustomer, profile, customerLoading]);
 
   const handlePhoneChange = (e) => {
     // Only numeric digits, max 10
