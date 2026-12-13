@@ -538,10 +538,15 @@ function OrderDetailPanel({ order, onClose, onRefresh }) {
           )}
 
           {/* Cancel reason */}
-          {status === 'cancelled' && order.cancel_reason && (
+          {status === 'cancelled' && (order.cancel_reason || order.cancelled_by === 'customer') && (
             <section>
               <h3 className="text-xs font-medium text-gray-500 mb-2">Cancel reason</h3>
-              <p className="text-sm text-gray-300">{order.cancel_reason}</p>
+              {order.cancel_reason && (
+                <p className="text-sm text-gray-300">{order.cancel_reason}</p>
+              )}
+              {order.cancelled_by === 'customer' && (
+                <p className="text-xs text-amber-400 mt-1">Cancelled by customer</p>
+              )}
             </section>
           )}
 
