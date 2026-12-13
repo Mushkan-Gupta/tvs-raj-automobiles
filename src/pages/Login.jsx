@@ -15,10 +15,19 @@ import {
 
 // ─── Helpers ───────────────────────────────────────────────────────────
 
-function getRedirectPath(searchParams) {
+function getValidNextPath(searchParams) {
   const next = searchParams.get('next');
   if (next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) return next;
-  return '/account';
+  return null;
+}
+
+function isProfileComplete(profile) {
+  return !!(
+    profile?.full_name?.trim() &&
+    profile?.phone?.trim() &&
+    profile?.city?.trim() &&
+    profile?.area?.trim()
+  );
 }
 
 function friendlyError(msg) {
@@ -82,11 +91,39 @@ export default function Login() {
 
   const timerRef = useRef(null);
 
-  // ── Redirect if already signed in ──
+  // ── Redirect once customer is signed in ──
   useEffect(() => {
-    if (!authLoading && user) {
-      navigate(getRedirectPath(searchParams), { replace: true });
+    if (authLoading || !user) return;
+
+    const nextPath = getValidNextPath(searchParams);
+    if (nextPath) {
+      navigate(nextPath, { replace: true });
+      return;
     }
+
+    let cancelled = false;
+    supabase
+      .from('profiles')
+      .select('full_name, phone, city, area')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data, error: profileError }) => {
+        if (cancelled) return;
+        if (profileError) {
+          navigate('/account', { replace: true });
+          return;
+        }
+        navigate(isProfileComplete(data) ? '/' : '/account', { replace: true });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          navigate('/account', { replace: true });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [user, authLoading, navigate, searchParams]);
 
   // ── Resend countdown ──
@@ -267,12 +304,15 @@ export default function Login() {
   const handleGoogleLogin = async () => {
     setError(null);
     clearAuthError?.();
-    const dest = getRedirectPath(searchParams);
+    const nextPath = getValidNextPath(searchParams);
+    const redirectTo = nextPath
+      ? `${window.location.origin}/login?next=${encodeURIComponent(nextPath)}`
+      : `${window.location.origin}/login`;
     try {
       const { error: err } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}${dest}`,
+          redirectTo,
         },
       });
       if (err) throw err;
@@ -281,8 +321,8 @@ export default function Login() {
     }
   };
 
-  // ── Show loading while auth checks ──
-  if (authLoading) {
+  // ── Show loading while auth checks or redirecting signed-in customer ──
+  if (authLoading || user) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
         <Loader className="w-8 h-8 text-[#0066CC] animate-spin" />

@@ -7,7 +7,7 @@ import { Phone, MessageSquare, MapPin, Mail, Clock, CheckCircle2, AlertCircle, R
 
 export default function Contact() {
   const location = useLocation();
-  const { user, isCustomer, profile, loading: customerLoading } = useCustomer();
+  const { user, isCustomer, profile, profileLoaded } = useCustomer();
   const prefilledUserIdRef = useRef(null);
 
   const [form, setForm] = useState({
@@ -32,12 +32,17 @@ export default function Contact() {
       prefilledUserIdRef.current = null;
       return;
     }
-    if (customerLoading || !isCustomer || !profile) return;
+    if (!isCustomer || !profileLoaded) return;
     if (prefilledUserIdRef.current === user.id) return;
 
     prefilledUserIdRef.current = user.id;
-    const prefillName = (profile.full_name || '').trim();
-    const digits = (profile.phone || '').replace(/\D/g, '');
+    const prefillName = (
+      profile?.full_name?.trim() ||
+      user.user_metadata?.full_name?.trim() ||
+      user.user_metadata?.name?.trim() ||
+      ''
+    );
+    const digits = (profile?.phone || '').replace(/\D/g, '');
     const prefillPhone = digits.length > 10 ? digits.slice(-10) : digits;
 
     if (!prefillName && !prefillPhone) return;
@@ -47,7 +52,7 @@ export default function Contact() {
       name: prev.name || prefillName,
       phone: prev.phone || prefillPhone,
     }));
-  }, [user, isCustomer, profile, customerLoading]);
+  }, [user, isCustomer, profile, profileLoaded]);
 
   const handlePhoneChange = (e) => {
     // Only numeric digits, max 10
